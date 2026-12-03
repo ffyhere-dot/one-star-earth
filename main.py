@@ -12,6 +12,7 @@ judge grades is exactly the text rehearsed here.
 from __future__ import annotations
 
 import os
+import re
 import sys
 
 # Candidates drafted for this brief (exactly two sentences, spoken
@@ -99,9 +100,23 @@ def write_entry(path: str) -> str:
     return path
 
 
+# A sentence ends at a run of terminal punctuation (. ! ?) that is
+# followed by the start of a new sentence (whitespace + capital
+# letter) or by the end of the text. That keeps decimals ("3.5") and
+# abbreviations followed by a lowercase word ("the U.S. last year")
+# from being mistaken for sentence breaks; an abbreviation followed
+# by a capitalised word ("Dr. No") is still ambiguous to this
+# heuristic, but it no longer inflates the count for every stray
+# period the way counting all ".!? characters did.
+# A semicolon is a clause separator, not a sentence terminator, so
+# "One star; the planet's main attraction ..." is still the second
+# sentence, not a third one.
+SENTENCE_END = re.compile(r"[.!?]+(?=\s+[A-Z]|$)")
+
+
 def count_sentences(text: str) -> int:
-    """Count sentences by their terminal punctuation (. ! ?)."""
-    return sum(1 for char in text if char in ".!?")
+    """Count sentences by terminal punctuation that actually ends one."""
+    return len(SENTENCE_END.findall(text))
 
 
 def main() -> int:
